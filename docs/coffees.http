@@ -1,0 +1,30 @@
+@baseUrl = http://localhost:3000
+
+### ดูเมนูทั้งหมด (200)
+GET {{baseUrl}}/api/coffees
+
+### ดูเมนู id 1 (200)
+GET {{baseUrl}}/api/coffees/1
+
+### เมนูที่ไม่มี (404) -> ภาพ lab04-get-404.png
+GET {{baseUrl}}/api/coffees/999
+
+### เพิ่มเมนูใหม่ (201) -> ภาพ lab04-post-201.png
+POST {{baseUrl}}/api/coffees
+Content-Type: application/json
+
+{
+  "name": "Mocha",
+  "price": 65,
+  "type": "hot"
+}
+
+### ข้อมูลผิด (400)
+POST {{baseUrl}}/api/coffees
+Content-Type: application/json
+
+{
+  "name": "Mocha",
+  "price": "แพง",
+  "type": "hot"
+}
