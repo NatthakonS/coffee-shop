@@ -1,11 +1,17 @@
-# Coffee Shop
+# Coffee Shop (273372)
 
-โปรเจกต์ระบบเมนูร้านกาแฟด้วย TypeScript 
+ชื่อ ณัฏฐกรณ์ โพธิ์หา 67311918
+
+คำอธิบาย: API ร้านกาแฟด้วย Hono และ TypeScript แยกโครงสร้างแบบ MVC
+
+how to start: cd server แล้ว npm install และ npm start (http://localhost:8081)
 
 ## โครงสร้างโปรเจกต์
 
 ```
 .
+├── server/src/             # Coffee API แบบ MVC (Lab 4-5)
+├── docs/coffees.http       # ตัวอย่าง request
 ├── data/menu.json          # ข้อมูลเมนูตัวอย่าง (มีบางรายการที่รูปแบบผิด)
 ├── src/
 │   ├── app.ts              # จุดเริ่มโปรแกรม
