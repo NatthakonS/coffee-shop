@@ -1,30 +1,31 @@
-@baseUrl = http://localhost:3000
+@baseUrl = http://localhost:8081/api
 
-### ดูเมนูทั้งหมด (200)
-GET {{baseUrl}}/api/coffees
+### อ่านเมนูทั้งหมด (200)
+GET {{baseUrl}}/coffees
 
-### ดูเมนู id 1 (200)
-GET {{baseUrl}}/api/coffees/1
+### อ่านเมนู id 1 (200)
+GET {{baseUrl}}/coffees/1
 
-### เมนูที่ไม่มี (404) -> ภาพ lab04-get-404.png
-GET {{baseUrl}}/api/coffees/999
-
-### เพิ่มเมนูใหม่ (201) -> ภาพ lab04-post-201.png
-POST {{baseUrl}}/api/coffees
+### เพิ่มเมนู (201)
+POST {{baseUrl}}/coffees
 Content-Type: application/json
 
-{
-  "name": "Mocha",
-  "price": 65,
-  "type": "hot"
-}
+{ "name": "Espresso", "price": 45, "type": "hot" }
 
-### ข้อมูลผิด (400)
-POST {{baseUrl}}/api/coffees
+### ปิดการขายเมนู id 1 (200) -> ภาพ lab05-patch.png
+PATCH {{baseUrl}}/coffees/1
 Content-Type: application/json
 
-{
-  "name": "Mocha",
-  "price": "แพง",
-  "type": "hot"
-}
+{ "available": false }
+
+### ลบเมนู id 2 (204)
+DELETE {{baseUrl}}/coffees/2
+
+### ข้อมูลไม่ครบ (400)
+POST {{baseUrl}}/coffees
+Content-Type: application/json
+
+{ "name": "Espresso" }
+
+### ไม่พบเมนู (404)
+GET {{baseUrl}}/coffees/999

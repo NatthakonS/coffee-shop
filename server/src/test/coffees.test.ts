@@ -1,42 +1,48 @@
-import { describe, it } from 'node:test'
-import assert from 'node:assert/strict'
-import request from 'supertest'
-import { createApp } from '../app.ts'
+import { describe, it, expect } from 'vitest'
+import { app } from '../app.ts'
 
-describe('Coffee API', () => {
-  it('GET /api/coffees ตอบ 200 และได้เมนู 3 รายการ', async () => {
-    const res = await request(createApp()).get('/api/coffees')
-    assert.equal(res.status, 200)
-    assert.equal(res.body.length, 3)
+const json = (method: string, body: unknown) => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+})
+
+describe('/api/coffees', () => {
+  it('GET คืนเมนูทั้งหมดเป็น array', async () => {
+    const res = await app.request('/api/coffees')
+    expect(res.status).toBe(200)
+    expect(Array.isArray(await res.json())).toBe(true)
   })
 
-  it('GET /api/coffees/1 ตอบ 200 และได้ Americano', async () => {
-    const res = await request(createApp()).get('/api/coffees/1')
-    assert.equal(res.status, 200)
-    assert.equal(res.body.name, 'Americano')
+  it('สร้าง อ่าน แก้ไข และลบเมนูได้', async () => {
+    const created = await app.request(
+      '/api/coffees',
+      json('POST', { name: 'Espresso', price: 45, type: 'hot' }),
+    )
+    expect(created.status).toBe(201)
+    const { id } = await created.json()
+
+    const found = await app.request(`/api/coffees/${id}`)
+    expect(found.status).toBe(200)
+    expect(await found.json()).toMatchObject({ id, name: 'Espresso', price: 45 })
+
+    const updated = await app.request(`/api/coffees/${id}`, json('PATCH', { available: false }))
+    expect(updated.status).toBe(200)
+    expect(await updated.json()).toMatchObject({ name: 'Espresso', available: false })
+
+    const deleted = await app.request(`/api/coffees/${id}`, { method: 'DELETE' })
+    expect(deleted.status).toBe(204)
+    expect((await app.request(`/api/coffees/${id}`)).status).toBe(404)
   })
 
-  it('GET /api/coffees/999 ตอบ 404', async () => {
-    const res = await request(createApp()).get('/api/coffees/999')
-    assert.equal(res.status, 404)
+  it('POST ที่ข้อมูลไม่ครบได้ 400', async () => {
+    const res = await app.request('/api/coffees', json('POST', { name: 'Espresso' }))
+    expect(res.status).toBe(400)
   })
 
-  it('POST /api/coffees ที่ข้อมูลถูกต้อง ตอบ 201 และได้ id ใหม่', async () => {
-    const app = createApp()
-    const res = await request(app)
-      .post('/api/coffees')
-      .send({ name: 'Mocha', price: 65, type: 'hot' })
-    assert.equal(res.status, 201)
-    assert.equal(res.body.id, 4)
-
-    const list = await request(app).get('/api/coffees')
-    assert.equal(list.body.length, 4)
-  })
-
-  it('POST /api/coffees ที่ price ไม่ใช่ตัวเลข ตอบ 400', async () => {
-    const res = await request(createApp())
-      .post('/api/coffees')
-      .send({ name: 'Mocha', price: 'แพง', type: 'hot' })
-    assert.equal(res.status, 400)
+  it('GET, PATCH และ DELETE เมนูที่ไม่มีอยู่ได้ 404', async () => {
+    expect((await app.request('/api/coffees/999')).status).toBe(404)
+    expect((await app.request('/api/coffees/999', json('PATCH', { price: 1 }))).status).toBe(404)
+    expect((await app.request('/api/coffees/999', { method: 'DELETE' })).status).toBe(404)
   })
 })

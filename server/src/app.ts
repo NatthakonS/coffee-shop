@@ -1,72 +1,71 @@
-import express from 'express'
-import type { Request, Response } from 'express'
+import { Hono } from 'hono'
 
-export type CoffeeType = 'hot' | 'iced' | 'frappe'
+type CoffeeType = 'hot' | 'iced' | 'frappe'
 
-export interface Coffee {
+interface Coffee {
   id: number
   name: string
   price: number
   type: CoffeeType
+  description: string
   available: boolean
 }
 
-const initialMenu: Coffee[] = [
-  { id: 1, name: 'Americano', price: 50, type: 'hot', available: true },
-  { id: 2, name: 'Latte', price: 60, type: 'iced', available: true },
-  { id: 3, name: 'Mocha Frappe', price: 75, type: 'frappe', available: true },
+const coffees: Coffee[] = [
+  { id: 1, name: 'Americano', price: 50, type: 'hot', description: 'กาแฟดำ', available: true },
+  { id: 2, name: 'Iced Latte', price: 60, type: 'iced', description: 'กาแฟนมเย็น', available: true },
+  { id: 3, name: 'Mocha Frappe', price: 75, type: 'frappe', description: 'มอคค่าปั่น', available: true },
 ]
+let nextId = 4
 
-function isCoffeeType(value: unknown): value is CoffeeType {
-  return value === 'hot' || value === 'iced' || value === 'frappe'
-}
+const coffeeTypes: CoffeeType[] = ['hot', 'iced', 'frappe']
 
-// สร้างแอปใหม่ทุกครั้งที่เรียก เพื่อให้แต่ละเทสต์เริ่มจากข้อมูลชุดเดิม
-export function createApp() {
-  const app = express()
-  app.use(express.json())
+export const app = new Hono()
+  .get('/api/coffees', (c) => c.json(coffees))
 
-  const coffees: Coffee[] = initialMenu.map((c) => ({ ...c }))
-  let nextId = coffees.length + 1
-
-  app.get('/api/coffees', (_req: Request, res: Response) => {
-    res.json(coffees)
+  .get('/api/coffees/:id', (c) => {
+    const id = Number(c.req.param('id'))
+    const coffee = coffees.find((item) => item.id === id)
+    if (!coffee) return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+    return c.json(coffee)
   })
 
-  app.get('/api/coffees/:id', (req: Request, res: Response) => {
-    const id = Number(req.params.id)
-    const coffee = coffees.find((c) => c.id === id)
-    if (!coffee) {
-      res.status(404).json({ message: `ไม่พบเมนู id ${req.params.id}` })
-      return
+  .post('/api/coffees', async (c) => {
+    const body = await c.req.json<Partial<Coffee>>()
+    if (!body.name || body.price === undefined || !body.type || !coffeeTypes.includes(body.type)) {
+      return c.json({ error: 'กรุณาส่ง name, price และ type (hot, iced, frappe)' }, 400)
     }
-    res.json(coffee)
-  })
-
-  app.post('/api/coffees', (req: Request, res: Response) => {
-    const body: unknown = req.body
-    if (typeof body !== 'object' || body === null) {
-      res.status(400).json({ message: 'ต้องส่ง JSON' })
-      return
+    const coffee: Coffee = {
+      id: nextId++,
+      name: body.name,
+      price: body.price,
+      type: body.type,
+      description: body.description ?? '',
+      available: body.available ?? true,
     }
-    const { name, price, type } = body as Record<string, unknown>
-    if (typeof name !== 'string' || name.trim() === '') {
-      res.status(400).json({ message: 'name ต้องเป็นข้อความที่ไม่ว่าง' })
-      return
-    }
-    if (typeof price !== 'number' || price <= 0) {
-      res.status(400).json({ message: 'price ต้องเป็นตัวเลขมากกว่า 0' })
-      return
-    }
-    if (!isCoffeeType(type)) {
-      res.status(400).json({ message: 'type ต้องเป็น hot, iced หรือ frappe' })
-      return
-    }
-    const coffee: Coffee = { id: nextId, name: name.trim(), price, type, available: true }
-    nextId += 1
     coffees.push(coffee)
-    res.status(201).json(coffee)
+    return c.json(coffee, 201)
   })
 
-  return app
-}
+  .patch('/api/coffees/:id', async (c) => {
+    const id = Number(c.req.param('id'))
+    const coffee = coffees.find((item) => item.id === id)
+    if (!coffee) return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+    const body = await c.req.json<Partial<Coffee>>()
+    if (body.name !== undefined) coffee.name = body.name
+    if (body.price !== undefined) coffee.price = body.price
+    if (body.type !== undefined) coffee.type = body.type
+    if (body.description !== undefined) coffee.description = body.description
+    if (body.available !== undefined) coffee.available = body.available
+    return c.json(coffee)
+  })
+
+  .delete('/api/coffees/:id', (c) => {
+    const id = Number(c.req.param('id'))
+    const index = coffees.findIndex((item) => item.id === id)
+    if (index === -1) return c.json({ error: 'ไม่พบเมนูกาแฟ' }, 404)
+    coffees.splice(index, 1)
+    return c.body(null, 204)
+  })
+
+export type AppType = typeof app

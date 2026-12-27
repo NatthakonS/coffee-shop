@@ -7,16 +7,15 @@
     "start": "node src/index.ts",
     "dev": "node --watch src/index.ts",
     "typecheck": "tsc --noEmit",
-    "test": "node --test \"src/test/*.test.ts\""
-  },
-  "dependencies": {
-    "express": "^5.2.1"
+    "test": "vitest run"
   },
   "devDependencies": {
-    "@types/express": "^5.0.6",
     "@types/node": "^24.19.5",
-    "@types/supertest": "^7.2.1",
-    "supertest": "^7.2.2",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.6"
   }
 }

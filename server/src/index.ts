@@ -1,7 +1,6 @@
-import { createApp } from './app.ts'
+import { serve } from '@hono/node-server'
+import { app } from './app.ts'
 
-const PORT = Number(process.env.PORT ?? 3000)
-
-createApp().listen(PORT, () => {
-  console.log(`Coffee API พร้อมที่ http://localhost:${PORT}`)
+serve({ fetch: app.fetch, port: 8081 }, (info) => {
+  console.log(`Server is running on http://localhost:${info.port}`)
 })
